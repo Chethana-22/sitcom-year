@@ -141,6 +141,7 @@
       for (const y of years()) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 31; d++) { const x = (wins(y, m)[d] || "").trim(); if (x && x.toLowerCase().includes(q)) out.push([y, m, d, x]); }
       return out.map(([y, m, d, x]) => `<a href="#friends-${y}m${m}" style="--acc:${MONTHS[m - 1][1]}"><b>${d} ${MONTHS[m - 1][0]} ${y}</b><span>${esc(x)}</span></a>`).join("") || `<p>${q ? "No wins match that." : "Wins you write in the calendar collect here."}</p>`;
     },
+    month: (y, m) => Object.entries(wins(+y, +m)).filter(([, x]) => x.trim()).sort((a, b) => a[0] - b[0]).map(([d, x]) => `<button data-pick="${d}"><b>${fmt(new Date(y, m - 1, d), { weekday: "short", day: "numeric" })}</b><span>${esc(x.trim())}</span></button>`).join("") || "<p>Tap a day to write its win.</p>",
     mini: (y, m) => minis(+y, +m)
   };
   function minis(y, m) {
@@ -159,6 +160,7 @@
         return `<section class="card" style="${vars(k, c[1], c[2])}"><h2>${t.name}</h2><p class="sub">Day ${n} of ${t.days}</p>${ticks(k, n)}<div class="score">${calc("score", k, n)}</div>${moods(k, n)}<a class="go" href="#${k}">Open the tracker</a></section>`; }).join("")}
       ${on.length ? "" : `<section class="card empty"><h2>Pick a tracker to start</h2><p>Choose a poster, add up to 10 habits and a start date. Today's checklist then appears right here every day.</p></section>`}</div></div>`;
   }
+  const viewTrackers = () => `<div class="home"><h1>Pick a tracker</h1><div class="posters all">${Object.keys(TRACKERS).map(k => `<a href="#${k}">${img(k + "-cover", 640, 905, `${TRACKERS[k].name}, ${TRACKERS[k].days} days`)}<span>${TRACKERS[k].name}</span>${calc("prog", k)}</a>`).join("")}</div></div>`;
   const picked = {};
   function dayCard(k, n) {
     const d = dateOf(k, n), t = TRACKERS[k], a = chapter(t, n) * t.span + 1;
@@ -178,7 +180,7 @@
       body = `<section class="block"><h2>My habits</h2><p>Up to 10. Fewer is fine.</p>
         ${others.length && !habits(k).length ? `<p class="copy">Use the same habits as ${others.map(o => `<button class="btn quiet" data-copy="${o}">${TRACKERS[o].name}</button>`).join("")}</p>` : ""}
         <div class="habits"><div class="hh"><span>Habit</span><span>When</span><span>On a bad day, at least</span></div>${Array.from({ length: 10 }, (_, i) =>
-          `<div><b>${i + 1}</b>${["n", "w", "m"].map((f, j) => paper ? `<p class="ln">${esc(read(`${k}|setup|h|${i}|${f}`))}</p>` : `<input id="${k}-h${i}${f}" data-f="${k}|setup|h|${i}|${f}" maxlength="80" aria-label="${["Habit", "When", "On a bad day, at least"][j]} ${i + 1}" placeholder="${j ? ["", "When", "On a bad day, at least"][j] : ""}" value="${esc(read(`${k}|setup|h|${i}|${f}`))}">`).join("")}</div>`).join("")}</div></section>
+          `<div><b>${i + 1}</b>${["n", "w", "m"].map((f, j) => paper ? `<p class="ln">${esc(read(`${k}|setup|h|${i}|${f}`))}</p>` : `<input id="${k}-h${i}${f}" data-f="${k}|setup|h|${i}|${f}" maxlength="80" aria-label="${["Habit", "When", "On a bad day, at least"][j]} ${i + 1}" placeholder="${["Habit", "When", "On a bad day, at least"][j]}" value="${esc(read(`${k}|setup|h|${i}|${f}`))}">`).join("")}</div>`).join("")}</div></section>
         <section class="block two"><div>${field(`${k}|setup|start`, "Day 1 is", { line: 1, type: "date" })}<p class="acts"><button class="btn" data-begin="${k}">Start today</button><a class="btn quiet" href="#${k}-c0">Go to day 1</a></p>${field(`${k}|setup|why`, t.why)}</div>
         <div class="rewards"><h2>Rewards</h2>${rw.map(n => field(`${k}|setup|r|${n}`, `Day ${n}`, { line: 1 })).join("")}</div></section>
         <section class="block end"><button class="btn quiet" data-ask="${k}">Clear all ticks and notes</button><p hidden>This removes every tick, mood and note in this tracker for good. Your habits stay. <button class="btn" data-wipe="${k}">Clear them</button> <button class="btn quiet" data-keep>Keep them</button></p></section>`;
@@ -224,7 +226,7 @@
       <div class="mt"><h1 aria-label="${M[0]}">${dots(M[0])}</h1><p>${esc(M[3])} <b>${y}</b></p></div>
       <div class="month r${(lead + n + tail) / 7}">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(x => `<b>${x}</b>`).join("")}${lead ? `<q style="grid-column:span ${lead}">${lead > 1 ? esc(M[4].replace("{year}", y)) : ""}</q>` : ""}
       ${Array.from({ length: n }, (_, i) => { const ref = `cal|${id}|d|${i + 1}`; return `<div class="c ${(lead + i) % 7 ? "" : "sun"} ${i + 1 === td ? "td" : ""}" data-d="${i + 1}"><button data-pick="${i + 1}" aria-label="${i + 1} ${M[0]}">${i + 1}</button>${paper ? `<p>${esc(read(ref))}</p>` : `<textarea data-f="${ref}" maxlength="6000" aria-label="${i + 1} ${M[0]}">${esc(read(ref))}</textarea>`}</div>`; }).join("")}${tail ? `<q style="grid-column:span ${tail}"></q>` : ""}</div>
-      ${paper ? "" : `<div id="pick">${pickBox()}</div>`}
+      ${paper ? "" : `<div id="pick">${pickBox()}</div><section id="mwins"><h2>Wins in ${M[0]}</h2><div class="wins">${calc("month", y, m)}</div></section>`}
       <p class="acts">${go(...back, nm(back))}${go(...next, nm(next))}</p>${pbar("cal", p)}</div></div>`;
   }
   const pickBox = () => field(`cal|${calId(calY, calM)}|d|${pickDay}`, fmt(new Date(calY, calM - 1, pickDay), long), { rows: 5 });
@@ -288,16 +290,20 @@
   function route() { const [a, b] = location.hash.slice(1).split("-"); return [a, b]; }
   let shown = "";
   function render() {
-    const [a, b] = route(), v = TRACKERS[a] ? a : a === "friends" || (site && a === "data") ? a : "home", y = scrollY, same = shown === location.hash;
+    const [a, b] = route(), v = TRACKERS[a] ? a : a === "friends" || a === "trackers" || (site && a === "data") ? a : "home", y = scrollY, same = shown === location.hash;
     lastSig = sig(); shown = location.hash;
-    main.innerHTML = v === "home" ? viewHome() : v === "data" ? viewData() : v === "friends" ? viewCal(b) : viewTracker(v, b);
+    main.innerHTML = v === "home" ? viewHome() : v === "data" ? viewData() : v === "trackers" ? viewTrackers() : v === "friends" ? viewCal(b) : viewTracker(v, b);
     main.dataset.view = v;
     $("#nav").innerHTML = [["home", "Today"], ["friends", "Friends calendar"], ...Object.keys(TRACKERS).map(k => [k, TRACKERS[k].name]), ...(site ? [["data", "Save and print"]] : [])].map(([k, n]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ""}>${n}</a>`).join("");
+    const at = TRACKERS[v] ? "trackers" : v;
+    $("#where").textContent = TRACKERS[v]?.name || { friends: "Friends calendar", data: "Save and print", trackers: "Trackers" }[v] || "My sitcom year";
+    $("#bar").innerHTML = [["home", "Today", "M5 12.500l4.500 4.500L19 7"], ["friends", "Calendar", "M4 6h16v14H4zM4 11h16M8.500 3v5M15.500 3v5"], ["trackers", "Trackers", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ...(site ? [["data", "Save", "M12 4v11M7 10.500l5 5 5-5M4 20h16"]] : [])]
+      .map(([k, n, p]) => `<a href="#${k}" ${k === at ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${n}</a>`).join("");
     for (const c of $$("[aria-current]")) { const p = c.parentElement; p.scrollLeft = c.offsetLeft - p.offsetLeft - p.clientWidth / 2 + c.offsetWidth / 2; }
     if (dead) $$("#main input:not(#q),#main textarea").forEach(e => e.readOnly = true);
     if (dead) $$("#main [data-t],#main [data-m],#main [data-begin],#main [data-copy],#main [data-ask]").forEach(e => e.disabled = true);
     sync();
-    const g = $(".grid"); if (g) { const k = v, n = now(k), b = $(`thead [data-day="${n}"]`, g); if (b) g.parentElement.scrollLeft = b.parentElement.offsetLeft - g.parentElement.clientWidth / 2; }
+    const g = $(".grid"); if (g) { const k = v, n = now(k), b = $(`thead [data-day="${n}"]`, g); if (b) g.parentElement.scrollLeft = b.parentElement.offsetLeft + b.parentElement.offsetWidth * 1.5 - g.parentElement.clientWidth; }
     const s = $("#chart"); ro.disconnect(); if (s) ro.observe(s);
     scrollTo(0, same ? y : 0);
   }
@@ -306,7 +312,7 @@
     for (const e of $$("[data-m]")) e.setAttribute("aria-pressed", String(read(e.dataset.m) === +e.dataset.v));
     for (const e of $$("[data-f]")) { const v = read(e.dataset.f) ?? ""; if (e !== document.activeElement && e.value !== v) e.value = v; }
     for (const e of $$("[data-c]")) { const [f, ...a] = e.dataset.c.split("|"), h = CALC[f](...a); if (e._h !== h) { e._h = h; e.innerHTML = h; } }
-    for (const e of $$("#main .c[data-d]")) e.classList.toggle("has", !!$("textarea", e).value.trim());
+    for (const e of $$("#main .c[data-d]")) { e.classList.toggle("has", !!$("textarea", e).value.trim()); e.classList.toggle("sel", +e.dataset.d === pickDay); }
     const g = $(".grid"); if (g) marks(g, main.dataset.view);
     chart();
   }
@@ -333,7 +339,7 @@
     if (d.t) write(d.t, !read(d.t), 250);
     else if (d.m) write(d.m, read(d.m) === +d.v ? 0 : +d.v, 250);
     else if (d.day) { picked[k] = +d.day; $("#day").innerHTML = dayCard(k, picked[k]); sync(); }
-    else if (d.pick) { pickDay = +d.pick; $("#pick").innerHTML = pickBox(); sync(); $("#pick textarea").focus(); }
+    else if (d.pick) { pickDay = +d.pick; $("#pick").innerHTML = pickBox(); sync(); const t = $("#pick textarea"); t.value ? $("#pick").scrollIntoView({ block: "center" }) : t.focus(); }
     else if (d.begin) { write(`${k}|setup|start`, iso(today())); if (habits(k).length) location.hash = `${k}-c0`; else { status("Add at least one habit"); $(`#${k}-h0n`).focus(); } }
     else if (d.copy) { write(`${k}|setup|h`, JSON.parse(JSON.stringify(setup(d.copy).h))); render(); }
     else if (d.ask) b.nextElementSibling.hidden = false;
