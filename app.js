@@ -72,7 +72,8 @@
       }
       if (sig() !== lastSig && !document.activeElement?.closest("#main textarea,#main input")) render(); else sync();
     }, () => { clearTimeout(late); lock("The connection to your saved data was lost. Reload the page to carry on."); });
-    site?.watch(() => { settle(); syncNote(); });
+    let was = site?.status().on;
+    site?.watch(() => { settle(); syncNote(); const is = site.status().on; if (is !== was && !$("#login")) { was = is; if (!is) asked = true; render(); } was = is; });
   }
 
   /* ---------- tracker maths ---------- */
@@ -253,21 +254,36 @@
     return `<div class="view data" style="--acc:#38225C;--tint:#EFE9F5;--hot:#F7CB2D;--head:'Permanent Marker';--body:'DM Sans'"><div class="body"><h1>Save and print</h1>
       <section class="block"><h2>Print</h2><p>Pages come out in A4 with everything you've ticked and written. Turn on background graphics in the print window to keep the colours.</p>
         <p class="acts"><button class="btn" data-print="all|all">Print everything</button>${years().map(y => `<button class="btn quiet" data-print="cal|all|${y}">Friends ${y}</button>`).join("")}${on.map(k => `<button class="btn quiet" data-print="${k}|all">${TRACKERS[k].name}</button>`).join("")}</p></section>
-      <section class="block"><h2>Back up</h2><p>Your entries are saved in this browser on this device. Clearing browsing data erases them, and Safari can too after a week without a visit, so keep a backup or turn on sync below.</p>
-        <p class="acts"><button class="btn" data-act="save">Download a backup</button><label class="btn quiet" for="file">Restore from a backup</label><input id="file" type="file" accept=".json,application/json"></p><p id="fileNote" role="status"></p></section>
-      <section class="block"><h2>Use it on your phone and laptop</h2><p>Sync keeps your entries in a private GitHub repository that only you can open. Do this once on each device.</p>
-        ${s.on ? `<p>Connected to <b>${esc(s.repo)}</b></p><p class="acts"><button class="btn" data-act="sync">Sync now</button><button class="btn quiet" data-act="off">Stop syncing on this device</button></p>` : `<ol>
-          <li><a href="https://github.com/new?name=sitcom-year-data&visibility=private" target="_blank" rel="noopener">Create a private repository</a> called sitcom-year-data.</li>
-          <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>. Choose "Only select repositories", pick sitcom-year-data, then give Contents read and write access.</li>
-          <li>Paste both here. The token stays in this browser.</li></ol>
-          <form id="connect"><label class="field"><span>Repository</span><input id="repo" placeholder="your-name/sitcom-year-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-          <label class="field"><span>Token</span><input id="token" type="password" autocomplete="off"></label><button class="btn">Turn on sync</button></form>`}
-        <p id="syncNote" role="status"></p></section></div></div>`;
+      ${s.able ? `<section class="block"><h2>Your login</h2>${s.on ? `<p>Logged in as <b>${esc(s.email)}</b>. Log in with the same email on any device to see the same entries.</p>
+        <p class="acts"><button class="btn" data-act="sync">Sync now</button><button class="btn quiet" data-act="logout">Log out</button></p>` : `<p>Your entries are only on this device. Log in to keep them online and see them on every device.</p><p class="acts"><button class="btn" data-act="login">Log in</button></p>`}
+        <p id="syncNote" role="status"></p></section>` : ""}
+      <section class="block"><h2>Back up</h2><p>${s.on ? "Your entries are kept with your login. A backup is an extra copy in a file of your own." : "Your entries are saved in this browser on this device. Clearing browsing data erases them, and Safari can too after a week without a visit, so keep a backup."}</p>
+        <p class="acts"><button class="btn${s.able ? " quiet" : ""}" data-act="save">Download a backup</button><label class="btn quiet" for="file">Restore from a backup</label><input id="file" type="file" accept=".json,application/json"></p><p id="fileNote" role="status"></p></section></div></div>`;
   }
-  function syncNote(t) { const n = $("#syncNote"); if (!n) return; const s = site.status(); n.textContent = t ?? (s.state === "bad" ? s.detail : s.state === "ok" ? "Everything is synced." : s.state === "busy" ? "Syncing" : ""); }
-  function act(a, b) {
+  /* ---------- login page ---------- */
+  let mode = "in", asked = false;
+  const later = () => { try { return localStorage.getItem("sitcom-year-later") === "1"; } catch { return true; } };
+  const gate = () => { const s = site?.status(); return !!s?.able && !s.on && (asked || !later()); };
+  function viewLogin() {
+    const up = mode === "up", reset = mode === "reset", n = site.count();
+    return `<div class="login"><div class="lpics" aria-hidden="true">${["himym", "bbt", "b99", "mf"].map(k => img(`${k}-mood5`, 160, 160, "")).join("")}</div>
+      <h1>${up ? "Create your login" : reset ? "Reset your password" : "Log in to your year"}</h1>
+      <p>${reset ? "Write your email and you'll get a link to choose a new password." : up ? "One login keeps your wins and habits together on every device." : "Your wins and habits, the same on every device."}${!reset && n ? ` The ${n} ${n === 1 ? "entry" : "entries"} already on this device will be added to it.` : ""}</p>
+      <form id="login"><label class="field"><span>Email</span><input id="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required value="${esc($("#email")?.value || site.status().email)}"></label>
+      ${reset ? "" : `<label class="field"><span>Password</span><input id="password" type="password" autocomplete="${up ? "new" : "current"}-password" required minlength="${up ? 8 : 1}"></label>${up ? "<small>At least 8 characters</small>" : ""}`}
+      <button class="btn">${up ? "Create login" : reset ? "Send the link" : "Log in"}</button><p id="loginNote" role="status"></p></form>
+      <p class="alt">${mode === "in" ? `<button data-act="up">Create a login</button><button data-act="reset">Forgot password</button>` : `<button data-act="in">Back to log in</button>`}<button data-act="skip">Use without a login</button></p></div>`;
+  }
+  function syncNote(t) { const n = $("#syncNote"); if (!n) return; const s = site.status(); n.textContent = t ?? (s.state === "bad" ? s.detail : s.state === "ok" ? "Everything is synced." : s.state ? "Syncing" : ""); }
+  async function act(a, b) {
     if (a === "sync") { flush(); site.sync(); }
-    if (a === "off") { site.disconnect(); render(); }
+    if (["in", "up", "reset"].includes(a)) { mode = a; render(); $("#email").focus(); }
+    if (a === "login") { asked = true; mode = "in"; render(); }
+    if (a === "skip") { asked = false; localStorage.setItem("sitcom-year-later", "1"); render(); }
+    if (a === "logout") {
+      flush(); b.disabled = true; syncNote("Logging out");
+      try { await site.logout(); asked = false; localStorage.removeItem("sitcom-year-later"); mode = "in"; render(); } catch (x) { b.disabled = false; syncNote(x.message); }
+    }
     if (a === "save") {
       flush(); const u = URL.createObjectURL(new Blob([site.backup()], { type: "application/json" })), l = document.createElement("a");
       l.href = u; l.download = `sitcom-year-${iso(today())}.json`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
@@ -281,19 +297,23 @@
     e.target.value = "";
   });
   main.addEventListener("submit", async e => {
-    e.preventDefault(); const b = $("button", e.target); b.disabled = true; syncNote("Connecting");
-    try { await site.connect($("#repo").value, $("#token").value); render(); syncNote(); }
-    catch (x) { b.disabled = false; syncNote(x instanceof TypeError ? "No connection to GitHub right now." : x.message); }
+    e.preventDefault(); const b = $("button", e.target), note = t => { const n = $("#loginNote"); if (n) n.textContent = t; };
+    b.disabled = true; note(mode === "reset" ? "Sending" : "Opening your year");
+    try {
+      if (mode === "reset") { await site.forgot($("#email").value); note("If that email has a login, the link is on its way. Check spam too."); }
+      else { await site[mode === "up" ? "create" : "login"]($("#email").value, $("#password").value); asked = false; mode = "in"; render(); }
+    } catch (x) { note(x instanceof TypeError ? "No connection right now. Try again in a moment." : x.message); }
+    b.disabled = false;
   });
 
   /* ---------- draw ---------- */
   function route() { const [a, b] = location.hash.slice(1).split("-"); return [a, b]; }
   let shown = "";
   function render() {
-    const [a, b] = route(), v = TRACKERS[a] ? a : a === "friends" || a === "trackers" || (site && a === "data") ? a : "home", y = scrollY, same = shown === location.hash;
+    const [a, b] = route(), v = gate() ? "login" : TRACKERS[a] ? a : a === "friends" || a === "trackers" || (site && a === "data") ? a : "home", y = scrollY, same = shown === location.hash;
     lastSig = sig(); shown = location.hash;
-    main.innerHTML = v === "home" ? viewHome() : v === "data" ? viewData() : v === "trackers" ? viewTrackers() : v === "friends" ? viewCal(b) : viewTracker(v, b);
-    main.dataset.view = v;
+    main.innerHTML = v === "login" ? viewLogin() : v === "home" ? viewHome() : v === "data" ? viewData() : v === "trackers" ? viewTrackers() : v === "friends" ? viewCal(b) : viewTracker(v, b);
+    main.dataset.view = v; document.body.classList.toggle("out", v === "login");
     $("#nav").innerHTML = [["home", "Today"], ["friends", "Friends calendar"], ...Object.keys(TRACKERS).map(k => [k, TRACKERS[k].name]), ...(site ? [["data", "Save and print"]] : [])].map(([k, n]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ""}>${n}</a>`).join("");
     const at = TRACKERS[v] ? "trackers" : v;
     $("#where").textContent = TRACKERS[v]?.name || { friends: "Friends calendar", data: "Save and print", trackers: "Trackers" }[v] || "My sitcom year";

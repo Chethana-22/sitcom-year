@@ -106,7 +106,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}a,button,label,input,te
 @media screen and (max-width:350px){.moods button{font-size:12px}.month{gap:2px}}
 /* save and print page */
 .data{min-height:calc(100vh - 56px)}.data section{max-width:760px}.data .acts{margin-top:14px}.data ol{padding-left:22px;margin:12px 0}.data li{margin-bottom:8px}.data a{color:var(--acc)}.data form{display:grid;gap:12px;justify-items:start}.data .field{width:100%}
-#file{position:absolute;width:1px;height:1px;opacity:0}#file:focus-visible+*,label[for=file]:focus-within{outline:3px solid #2E6FD8}label.btn{cursor:pointer}#fileNote,#syncNote{margin-top:12px;font-weight:700}
+#file{position:absolute;width:1px;height:1px;opacity:0}#file:focus-visible+*,label[for=file]:focus-within{outline:3px solid #2E6FD8}label.btn{cursor:pointer}#fileNote,#syncNote,#loginNote{margin-top:12px;font-weight:700}
+/* login page */
+.out #nav,.out #bar,.out #status{display:none}.out #top{min-height:56px}
+.login{width:min(100% - 32px,440px);margin:clamp(20px,7vh,72px) auto 48px;background:#fff;border-radius:8px;border-top:10px solid var(--yellow);padding:26px clamp(18px,5vw,32px)}
+.login h1{font:400 clamp(28px,7vw,36px)/1.1 'Permanent Marker',cursive;color:var(--deep);margin:16px 0 10px}
+.lpics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.lpics img{width:100%;border-radius:50%}
+.login form{display:grid;gap:12px;margin-top:18px}.login .field{background:#EFE9F5;margin:0}.login input{background:#fff;border:1px solid #A79BBB;border-radius:6px;padding:8px 10px}.login small{margin-top:-6px}.login .btn{--acc:#38225C;width:100%;min-height:50px}
+.login .btn:disabled{opacity:.6}#loginNote{margin:0}#loginNote:empty{display:none}
+.alt{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:10px}.alt button{min-height:44px;color:var(--deep);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* paper: laid out off screen at A4 width, shown only when printing */
 #paper{position:absolute;left:-9999px;top:0;width:194mm;visibility:hidden}
 #paper *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
